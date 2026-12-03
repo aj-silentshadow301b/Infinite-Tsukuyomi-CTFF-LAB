@@ -1,0 +1,38 @@
+name: Verify lab
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tsukuyomi
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: tsukuyomi_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://tsukuyomi:local_test_only@localhost:5432/tsukuyomi_test
+      JWT_SECRET: ci-test-only-secret-at-least-thirty-two-characters
+      CLIENT_ORIGIN: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            apps/web/package-lock.json
+      - run: npm --prefix apps/api ci
+      - run: npm --prefix apps/web ci
+      - run: npm run build
+      - run: npm --prefix apps/api run db:deploy
+      - run: npm run db:seed
+      - run: npm test
+      - run: node scripts/smoke-test.mjs

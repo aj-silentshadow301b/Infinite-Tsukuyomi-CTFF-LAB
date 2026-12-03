@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PLAYER
+  AUTHOR
+  ADMIN
+}
+enum Mode {
+  STORY
+  COMPETITION
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  role         Role     @default(PLAYER)
+  designation  String   @default("SUBJECT_001")
+  reducedMotion Boolean @default(false)
+  createdAt    DateTime @default(now())
+  membership   TeamMember?
+  submissions  Submission[]
+  solves       Solve[]
+  unlocks      Unlock[]
+  hintUses     HintUse[]
+  entries      CompetitionEntry[]
+}
+
+model Team {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  leaderId      String
+  inviteCode    String?  @unique
+  inviteExpires DateTime?
+  createdAt     DateTime @default(now())
+  members       TeamMember[]
+  solves        Solve[]
+}
+
+model TeamMember {
+  id       String   @id @default(uuid())
+  userId   String   @unique
+  teamId   String
+  joinedAt DateTime @default(now())
+  user     User     @relation(fields: [userId], references: [id])
+  team     Team     @relation(fields: [teamId], references: [id])
+}
+
+model Level {
+  id         String      @id @default(uuid())
+  slug       String      @unique
+  title      String
+  order      Int         @unique
+  storyKey   String
+  summary    String
+  challenges Challenge[]
+  memories   Memory[]
+  unlocks    Unlock[]
+}
+
+model Challenge {
+  id          String   @id @default(uuid())
+  levelId     String?
+  competitionId String?
+  mode        Mode     @default(STORY)
+  title       String
+  category    String
+  difficulty  Int      @default(1)
+  points      Int      @default(100)
+  description String
+  story       String   @default("")
+  flagSalt    String
+  flagHash    String
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  level       Level?   @relation(fields: [levelId], references: [id])
+  competition Competition? @relation(fields: [competitionId], references: [id])
+  hints       Hint[]
+  submissions Submission[]
+  solves      Solve[]
+}
+
+model Hint {
+  id          String @id @default(uuid())
+  challengeId String
+  order       Int
+  content     String
+  cost        Int    @default(0)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  uses        HintUse[]
+  @@unique([challengeId, order])
+}
+
+model HintUse {
+  id     String @id @default(uuid())
+  userId String
+  hintId String
+  scopeKey String @unique
+  at     DateTime @default(now())
+  user   User @relation(fields: [userId], references: [id])
+  hint   Hint @relation(fields: [hintId], references: [id], onDelete: Cascade)
+}
+
+model Competition {
+  id       String   @id @default(uuid())
+  name     String
+  startsAt DateTime
+  endsAt   DateTime
+  entries  CompetitionEntry[]
+  challenges Challenge[]
+}
+
+model CompetitionEntry {
+  id            String @id @default(uuid())
+  competitionId String
+  userId        String
+  teamId        String?
+  competition   Competition @relation(fields: [competitionId], references: [id])
+  user          User @relation(fields: [userId], references: [id])
+  @@unique([competitionId, userId])
+}
+
+model Submission {
+  id            String   @id @default(uuid())
+  userId        String
+  teamId        String?
+  challengeId   String
+  competitionId String?
+  correct       Boolean
+  createdAt     DateTime @default(now())
+  user          User      @relation(fields: [userId], references: [id])
+  challenge     Challenge @relation(fields: [challengeId], references: [id])
+}
+
+// scopeKey makes "one scored solve per scope" a database guarantee:
+//   story:<userId>:<challengeId>   or   comp:<competitionId>:<teamId|userId>:<challengeId>
+model Solve {
+  id            String   @id @default(uuid())
+  scopeKey      String   @unique
+  userId        String
+  teamId        String?
+  challengeId   String
+  competitionId String?
+  points        Int
+  createdAt     DateTime @default(now())
+  user          User      @relation(fields: [userId], references: [id])
+  team          Team?     @relation(fields: [teamId], references: [id])
+  challenge     Challenge @relation(fields: [challengeId], references: [id])
+}
+
+model Memory {
+  id      String @id @default(uuid())
+  levelId String
+  title   String
+  body    String
+  level   Level  @relation(fields: [levelId], references: [id])
+}
+
+model Unlock {
+  id      String   @id @default(uuid())
+  userId  String
+  levelId String
+  at      DateTime @default(now())
+  user    User     @relation(fields: [userId], references: [id])
+  level   Level    @relation(fields: [levelId], references: [id])
+  @@unique([userId, levelId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  target    String
+  createdAt DateTime @default(now())
+}
