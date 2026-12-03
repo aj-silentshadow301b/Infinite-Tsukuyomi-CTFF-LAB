@@ -34,7 +34,7 @@ Open http://localhost:5173. Set `DATABASE_URL` to your PostgreSQL connection str
 
 ## Administrator setup
 
-No default administrator or public bootstrap route exists. On a new deployment set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the Render environment, then redeploy to run the seed. Use a unique 12–72 byte password and an email not already registered in the app. The create-only seed never changes an existing user's role or password. Sign in at the Pages URL and open Admin to create drafts, publish/archive challenges, and schedule competitions. Remove `ADMIN_PASSWORD` from the Render environment after the account has been created. Existing records and operator edits are preserved by subsequent seeds.
+No default administrator or public bootstrap route exists. On a new deployment set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the Render environment, then redeploy to run the seed. Use a unique 12â€“72 byte password and an email not already registered in the app. The create-only seed never changes an existing user's role or password. Sign in at the Pages URL and open Admin to create drafts, publish/archive challenges, and schedule competitions. Remove `ADMIN_PASSWORD` from the Render environment after the account has been created. Existing records and operator edits are preserved by subsequent seeds.
 
 ## Deployment
 
@@ -42,12 +42,12 @@ No default administrator or public bootstrap route exists. On a new deployment s
 
 Cloudflare Pages configuration:
 
-- Project: `infinite-tsukuyomi` (subject to global availability)
+- Project: `infinite-tsukuyomi`; assigned URL: `https://infinite-tsukuyomi-2bl.pages.dev`
 - Repository: this repository, branch `main`
 - Build: `node scripts/build-pages.mjs`
 - Output: `dist`
-- Environment: `API_ORIGIN=https://<actual-render-service>.onrender.com`, `NODE_VERSION=22`
-- API `CLIENT_ORIGIN`: `https://infinite-tsukuyomi.pages.dev`
+- Environment: `API_ORIGIN=https://infinite-tsukuyomi-api-d078.onrender.com`, `NODE_VERSION=22`
+- API `CLIENT_ORIGIN`: `https://infinite-tsukuyomi-2bl.pages.dev`
 
 Use the actual URL returned by Render if it includes a suffix. The Pages build copies the static frontend and proxy Worker into `dist`. Do not expose the database connection string or JWT secret in Pages or Vite environment variables.
 

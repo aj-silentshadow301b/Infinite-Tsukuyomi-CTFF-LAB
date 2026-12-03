@@ -9,11 +9,11 @@ services:
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_VERSION
-        value: 22.16.0
+        value: "22"
       - key: NODE_ENV
         value: production
       - key: CLIENT_ORIGIN
-        value: https://infinite-tsukuyomi.pages.dev
+        value: https://infinite-tsukuyomi-2bl.pages.dev
       - key: JWT_SECRET
         generateValue: true
       - key: DATABASE_URL
