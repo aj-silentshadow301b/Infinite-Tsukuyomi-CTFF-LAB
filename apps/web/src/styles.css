@@ -211,6 +211,7 @@ a:hover {
   display: grid;
   place-items: center;
   isolation: isolate;
+  overflow: clip;
 }
 .moon {
   width: 65%;
