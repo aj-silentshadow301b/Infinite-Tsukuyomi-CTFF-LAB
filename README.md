@@ -10,7 +10,7 @@ The curriculum contains 8 chapters, 16 story puzzles, and 3 practice arena puzzl
 
 ## Stack
 
-React + TypeScript + Vite frontend on Cloudflare Pages; an advanced-mode Pages Worker proxies `/api/*` to an Express + Prisma API on Render; PostgreSQL stores accounts, team membership, hints, submissions, scores, and progression. Cookies remain on the Pages origin, avoiding third-party cookie dependence. Flag hashes and salts are never returned by challenge endpoints.
+The React and TypeScript frontend and production API run on Cloudflare Pages. D1 stores player records, challenges, and competition scores. A private SQLite-backed Durable Object runs bcrypt for registration and sign-in, including passwords migrated from PostgreSQL. Sessions use secure HTTP-only cookies. The Express and PostgreSQL implementation is available for local development.
 
 ## Local development
 
@@ -34,30 +34,25 @@ Open http://localhost:5173. Set `DATABASE_URL` to your PostgreSQL connection str
 
 ## Administrator setup
 
-No default administrator or public bootstrap route exists. On a new deployment set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the Render environment, then redeploy to run the seed. Use a unique 12â€“72 byte password and an email not already registered in the app. The create-only seed never changes an existing user's role or password. Sign in at the Pages URL and open Admin to create drafts, publish/archive challenges, and schedule competitions. Remove `ADMIN_PASSWORD` from the Render environment after the account has been created. Existing records and operator edits are preserved by subsequent seeds.
+Register and sign in with the account you want to use. In the private Cloudflare D1 console, verify its ID and email, then assign the role using that exact ID. Sign in at the site and open Admin to manage challenges and competitions.
 
-## Deployment
+```sql
+SELECT id, email, username FROM User WHERE email = 'your-verified-email@example.com';
+UPDATE User SET role = 'ADMIN' WHERE id = 'verified-account-id';
+```
 
-`render.yaml` defines a free Node API and free PostgreSQL database in Singapore. The database is private to Render services. Render generates the session secret. Migrations and the idempotent curriculum seed run at startup before the server listens.
+## Production deployment
 
-Cloudflare Pages configuration:
+[Play Infinite Tsukuyomi](https://infinite-tsukuyomi-2bl.pages.dev). The Cloudflare Pages project builds `main` with `node scripts/build-pages.mjs` and publishes `dist`. Its production bindings are `DB` (D1 database `infinite-tsukuyomi-lab`) and `PASSWORDS` (the `Passwords` Durable Object in the private `infinite-tsukuyomi-passwords` Worker). The Pages build uses Node 22. Preview deployments need separate test bindings for interactive play.
 
-- Project: `infinite-tsukuyomi`; assigned URL: `https://infinite-tsukuyomi-2bl.pages.dev`
-- Repository: this repository, branch `main`
-- Build: `node scripts/build-pages.mjs`
-- Output: `dist`
-- Environment: `API_ORIGIN=https://infinite-tsukuyomi-api-d078.onrender.com`, `NODE_VERSION=22`
-- API `CLIENT_ORIGIN`: `https://infinite-tsukuyomi-2bl.pages.dev`
-
-Use the actual URL returned by Render if it includes a suffix. The Pages build copies the static frontend and proxy Worker into `dist`. Do not expose the database connection string or JWT secret in Pages or Vite environment variables.
-
-**Free hosting limitations:** Render's free API sleeps after inactivity and can take about a minute to wake. Free Render PostgreSQL expires after 30 days. Upgrade the database or export/migrate its data before expiry; this configuration is a demo, not a permanent production service. Free instance hours and platform usage quotas still apply. See https://render.com/docs/free.
+The D1 schema is in `cloudflare/schema.sql`. The password Worker source is `cloudflare/passwords.mjs`; bundle it using esbuild with the locked bcryptjs dependency from `apps/api`. Deploy it with a SQLite class migration for `Passwords` when creating a new namespace. The published application runs on request within [Cloudflare free-tier quotas](https://developers.cloudflare.com/pages/functions/pricing/).
 
 ## Verification
 
 ```sh
 npm run build
 npm test
+node scripts/test-cloudflare.mjs
 # With a disposable test database migrated and seeded, and DATABASE_URL/JWT_SECRET set:
 node scripts/smoke-test.mjs
 ```
