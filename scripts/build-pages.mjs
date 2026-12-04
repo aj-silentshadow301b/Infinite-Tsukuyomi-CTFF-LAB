@@ -20,3 +20,4 @@ await build({
   outfile: "dist/_worker.js",
 });
 cpSync("cloudflare/_routes.json", "dist/_routes.json");
+cpSync("cloudflare/_headers", "dist/_headers");
