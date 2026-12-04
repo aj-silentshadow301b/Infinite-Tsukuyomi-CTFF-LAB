@@ -36,3 +36,4 @@ jobs:
       - run: npm run db:seed
       - run: npm test
       - run: node scripts/smoke-test.mjs
+      - run: node scripts/test-cloudflare.mjs

@@ -11,5 +11,12 @@ execFileSync(npm, ["--prefix", "apps/web", "run", "build"], {
 });
 mkdirSync("dist", { recursive: true });
 cpSync("apps/web/dist", "dist", { recursive: true });
-cpSync("cloudflare/_worker.js", "dist/_worker.js");
+const { build } = await import("../apps/web/node_modules/esbuild/lib/main.js");
+await build({
+  entryPoints: ["cloudflare/_worker.js"],
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  outfile: "dist/_worker.js",
+});
 cpSync("cloudflare/_routes.json", "dist/_routes.json");

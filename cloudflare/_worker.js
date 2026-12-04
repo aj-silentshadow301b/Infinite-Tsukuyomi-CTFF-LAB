@@ -1,7 +1,16 @@
+import { handleApi } from "./api.mjs";
+import { importSnapshot } from "./transfer.mjs";
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) {
+      if (url.pathname === "/api/internal/import")
+        return importSnapshot(request, env);
+      if (
+        env.DB &&
+        (await env.DB.prepare("SELECT id FROM Transfer WHERE id=1").first())
+      )
+        return handleApi(request, env);
       if (!env.API_ORIGIN)
         return Response.json(
           { error: "Archive API is not configured" },
